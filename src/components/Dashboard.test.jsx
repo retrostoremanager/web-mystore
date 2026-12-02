@@ -72,8 +72,17 @@ vi.mock('../services/salesApi', () => ({
   getSalesByDateRange: vi.fn(),
 }));
 
+vi.mock('../services/tradeInApi', () => ({
+  getTradeIns: vi.fn().mockResolvedValue({ success: true, data: [] }),
+}));
+
+vi.mock('../services/loyaltyApi', () => ({
+  getCustomerLoyalty: vi.fn().mockResolvedValue({ success: true, data: { balance: 0, transactions: [] } }),
+}));
+
 import { getCustomers } from '../services/customersApi';
 import { getSalesByDateRange } from '../services/salesApi';
+import { getTradeIns } from '../services/tradeInApi';
 
 const makeSale = (id, daysAgo, customerName, total) => {
   const d = new Date();
@@ -141,7 +150,7 @@ describe('Dashboard', () => {
       resolveCustomers({ data: [] });
     });
 
-    it('shows Skeleton rows in Recent Sales table while sales are loading', async () => {
+    it('shows Skeletons in the insights sections while sales are loading', async () => {
       getSalesByDateRange.mockReturnValue(new Promise(() => {}));
       getCustomers.mockResolvedValue({ data: [] });
 
@@ -182,42 +191,69 @@ describe('Dashboard', () => {
     });
   });
 
-  describe('Recent sales list', () => {
-    it('renders Recent Sales section heading', async () => {
+  describe('Recent activity feed', () => {
+    it('renders the Recent activity section heading', async () => {
       renderDashboard();
 
       await waitFor(() => {
-        expect(screen.getByText('Recent Sales')).toBeInTheDocument();
+        expect(screen.getByText('Recent activity')).toBeInTheDocument();
       });
     });
 
-    it('renders at most 5 recent sales rows', async () => {
+    it('displays customer names in the activity feed', async () => {
       renderDashboard();
 
       await waitFor(() => {
-        expect(screen.getByText('Alice Smith')).toBeInTheDocument();
+        expect(screen.getAllByText('Alice Smith').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Bob Jones').length).toBeGreaterThan(0);
       });
-
-      const rows = document.querySelectorAll('tbody tr');
-      expect(rows.length).toBeLessThanOrEqual(5);
     });
 
-    it('displays customer names in recent sales table', async () => {
+    it('shows at most 8 feed rows at first, with a Show more button', async () => {
+      getSalesByDateRange.mockResolvedValue({
+        success: true,
+        data: Array.from({ length: 12 }, (_, i) => makeSale(i + 1, 0, `Customer ${i + 1}`, 10 + i)),
+      });
+
       renderDashboard();
 
       await waitFor(() => {
-        expect(screen.getByText('Alice Smith')).toBeInTheDocument();
-        expect(screen.getByText('Bob Jones')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /show more/i })).toBeInTheDocument();
       });
+      expect(document.querySelectorAll('.MuiListItemButton-root').length).toBe(8);
     });
 
-    it('shows empty state message when no sales', async () => {
+    it('shows empty state message when there is no activity', async () => {
       getSalesByDateRange.mockResolvedValue({ success: true, data: [] });
 
       renderDashboard();
 
       await waitFor(() => {
-        expect(screen.getByText(/no recent sales found/i)).toBeInTheDocument();
+        expect(screen.getByText(/no recent activity found/i)).toBeInTheDocument();
+      });
+    });
+
+    it('includes completed trade-ins in the feed', async () => {
+      getTradeIns.mockResolvedValue({
+        success: true,
+        data: [
+          {
+            id: 7,
+            customerId: 99,
+            status: 'completed',
+            paymentType: 'cash',
+            totalAcceptedValue: 42,
+            createdAt: new Date().toISOString(),
+            completedAt: new Date().toISOString(),
+            items: [{ id: 1 }, { id: 2 }],
+          },
+        ],
+      });
+
+      renderDashboard();
+
+      await waitFor(() => {
+        expect(screen.getByText(/trade-in: 2 items/i)).toBeInTheDocument();
       });
     });
   });
@@ -247,15 +283,26 @@ describe('Dashboard', () => {
   });
 
   describe('Theme and MUI consistency', () => {
-    it('renders table with MUI Table components', async () => {
+    it('renders the sales and inventory insight sections', async () => {
       renderDashboard();
 
       await waitFor(() => {
-        expect(screen.getByText('Recent Sales')).toBeInTheDocument();
+        expect(screen.getByText('Sales performance')).toBeInTheDocument();
+        expect(screen.getByText('Inventory health')).toBeInTheDocument();
       });
+      expect(screen.getByText(/revenue, last 30 days/i)).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: /daily revenue for the last 30 days/i })).toBeInTheDocument();
+    });
 
-      expect(document.querySelector('.MuiTable-root')).toBeInTheDocument();
-      expect(document.querySelector('.MuiTableContainer-root')).toBeInTheDocument();
+    it('can switch the revenue chart to its table view', async () => {
+      renderDashboard();
+
+      const toggle = await screen.findByRole('button', { name: /table view/i });
+      toggle.click();
+
+      await waitFor(() => {
+        expect(document.querySelector('.MuiTable-root')).toBeInTheDocument();
+      });
     });
 
     it('renders AppBar navigation', () => {

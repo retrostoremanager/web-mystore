@@ -2,7 +2,9 @@ import config from '../config';
 import { fetchWithRetry, parseJsonResponse } from '../utils/fetchWithRetry';
 
 export async function getTradeIns(authHeaders, status) {
-  const url = new URL(`${config.apiUrl}/trade-ins`);
+  // apiUrl is relative ("/api", proxied by Vite) in local dev; `new URL` needs a base for that.
+  // The base is ignored when apiUrl is already absolute.
+  const url = new URL(`${config.apiUrl}/trade-ins`, window.location.origin);
   if (status && status !== 'all') {
     url.searchParams.set('status', status);
   }
