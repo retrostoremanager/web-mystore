@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -279,6 +279,38 @@ describe('Dashboard', () => {
         expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
         expect(screen.getAllByText(/failed to load sales/i).length).toBeGreaterThan(0);
       });
+    });
+  });
+
+  describe('Revenue chart sizing', () => {
+    const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+
+    afterEach(() => {
+      if (originalClientWidth) {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
+      } else {
+        delete HTMLElement.prototype.clientWidth;
+      }
+    });
+
+    it('draws at the real width on a phone so axis text is not shrunk', async () => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 340 });
+      renderDashboard();
+
+      const svg = await screen.findByRole('img', { name: /daily revenue for the last 30 days/i }, { timeout: 5000 });
+      // 1 SVG unit = 1 CSS pixel, so the 11px labels stay 11px.
+      await waitFor(() => expect(svg.getAttribute('viewBox')).toBe('0 0 340 210'));
+      // Narrow charts label 3 y ticks and 3 dates instead of 5 and 5.
+      expect(svg.querySelectorAll('text').length).toBe(6);
+    });
+
+    it('uses the wide layout with more axis labels on desktop', async () => {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 900 });
+      renderDashboard();
+
+      const svg = await screen.findByRole('img', { name: /daily revenue for the last 30 days/i }, { timeout: 5000 });
+      await waitFor(() => expect(svg.getAttribute('viewBox')).toBe('0 0 900 300'));
+      expect(svg.querySelectorAll('text').length).toBe(10);
     });
   });
 

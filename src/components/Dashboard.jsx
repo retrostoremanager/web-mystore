@@ -77,6 +77,9 @@ const Dashboard = () => {
   const [todaySalesTotal, setTodaySalesTotal] = useState(null);
   const [sales, setSales] = useState([]);
   const [salesLoading, setSalesLoading] = useState(false);
+  // False until the first sales request has finished (success or failure). Without it the
+  // activity feed briefly shows "No recent activity found" before the request starts.
+  const [salesSettled, setSalesSettled] = useState(false);
   const [errors, setErrors] = useState({});
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -190,6 +193,7 @@ const Dashboard = () => {
         setErrors((prev) => ({ ...prev, sales: err.message || 'Failed to load sales' }));
       } finally {
         setSalesLoading(false);
+        setSalesSettled(true);
       }
     };
 
@@ -425,7 +429,7 @@ const Dashboard = () => {
 
         <DashboardInsights
           sales={sales}
-          salesLoading={salesLoading}
+          salesLoading={salesLoading || (!salesSettled && (permissionsLoading || hasPermission('sales.view')))}
           salesError={errors.sales || null}
           inventory={inventory}
           inventoryLoading={inventoryLoading}
