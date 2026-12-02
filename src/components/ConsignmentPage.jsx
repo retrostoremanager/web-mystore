@@ -33,9 +33,6 @@ import { useAuth } from '../contexts/AuthContext';
 import {
   getConsignmentItems,
   createConsignmentItem,
-  markConsignmentSold,
-  recordConsignmentPayout,
-  returnConsignmentToCustomer,
 } from '../services/consignmentApi';
 import { getCustomers } from '../services/customersApi';
 

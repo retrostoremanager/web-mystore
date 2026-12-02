@@ -239,7 +239,7 @@ const VerifyEmailPage = () => {
                   Check Your Email
                 </Typography>
                 <Typography variant="body1" color="text.secondary" textAlign="center">
-                  We've sent a verification email to:
+                  We&apos;ve sent a verification email to:
                 </Typography>
                 <Alert severity="info" sx={{ width: '100%' }}>
                   {email}
@@ -249,7 +249,7 @@ const VerifyEmailPage = () => {
                   The link will expire in 24 hours.
                 </Typography>
                 <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ fontStyle: 'italic' }}>
-                  Don't see the email? Check your spam or junk folder.
+                  Don&apos;t see the email? Check your spam or junk folder.
                 </Typography>
                 {resendSuccess && (
                   <Alert severity="success" sx={{ width: '100%' }}>

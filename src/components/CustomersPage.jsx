@@ -84,7 +84,6 @@ const TRANSACTION_TYPE_LABELS = {
 const RedeemPointsDialog = ({
   open,
   onClose,
-  customer,
   loyaltyBalance,
   redemptionRate,
   onRedeem,
@@ -164,7 +163,7 @@ const RedeemPointsDialog = ({
   );
 };
 
-const LoyaltyTab = ({ customer, loyaltyData, loyaltyLoading, loyaltySettings, onRedeem, redeeming, showSnackbar, getAuthHeaders }) => {
+const LoyaltyTab = ({ customer, loyaltyData, loyaltyLoading, loyaltySettings, onRedeem, redeeming }) => {
   const balance = loyaltyData?.balance ?? customer.pointsBalance ?? 0;
   const transactions = loyaltyData?.transactions ?? [];
   const loyaltyEnabled = loyaltySettings?.isEnabled !== false;

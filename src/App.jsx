@@ -32,8 +32,6 @@ import SalesHistoryPage from './components/SalesHistoryPage';
 import BillingSettingsPage from './components/BillingSettingsPage';
 import SubscriptionPage from './components/SubscriptionPage';
 import CompanyProfilePage from './components/CompanyProfilePage';
-import AccountSuspendedPage from './components/AccountSuspendedPage';
-import TrialExpiredPrompt from './components/TrialExpiredPrompt';
 import PermissionRoute from './components/PermissionRoute';
 import ConsignmentPage from './components/ConsignmentPage';
 import LoyaltySettingsPage from './components/LoyaltySettingsPage';

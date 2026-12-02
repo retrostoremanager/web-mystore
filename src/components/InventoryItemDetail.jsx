@@ -37,7 +37,6 @@ import {
   useUpdateInventoryItemMutation,
 } from '../store/inventoryApi';
 import { useFormatting } from '../contexts/FormattingContext';
-import { CircularProgress } from '@mui/material';
 import { LocationOn } from '@mui/icons-material';
 
 const defaultCompleteness = () => ({
@@ -66,13 +65,13 @@ const releaseDateToInputValue = (val) => {
 const InventoryItemDetail = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { data: item, isLoading, isError, error } = useGetInventoryItemQuery(Number(id), {
+  const { data: item, isLoading, isError } = useGetInventoryItemQuery(Number(id), {
     skip: !id || isNaN(Number(id)),
   });
   const { data: itemLocations = [] } = useGetInventoryItemLocationsQuery(Number(id), {
     skip: !id || isNaN(Number(id)) || !item,
   });
-  const [updateInventoryItem, { isLoading: isUpdating }] = useUpdateInventoryItemMutation();
+  const [updateInventoryItem] = useUpdateInventoryItemMutation();
   const { formatDate } = useFormatting();
   const [isEditMode, setIsEditMode] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
