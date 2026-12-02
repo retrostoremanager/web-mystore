@@ -671,7 +671,7 @@ const TradeInPage = () => {
                       }}
                     >
                       <Typography color="text.secondary">
-                        No items added — use "Scan Games" or "Add Item Manually" to start
+                        No items added — use &quot;Scan Games&quot; or &quot;Add Item Manually&quot; to start
                       </Typography>
                     </Box>
                   ),

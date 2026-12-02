@@ -204,7 +204,7 @@ const AccountWizard = () => {
           </Stack>
         );
       
-      case 1:
+      case 1: {
         const numLocations = parseInt(formData.numberOfLocations, 10) || 0;
         return (
           <Stack spacing={3}>
@@ -254,6 +254,7 @@ const AccountWizard = () => {
           </Stack>
         );
       
+      }
       case 2:
         return (
           <Stack spacing={3} alignItems="center" sx={{ py: 4 }}>

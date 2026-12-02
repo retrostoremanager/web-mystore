@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, Button, Container } from '@mui/material';
+import { Typography, Button, Container } from '@mui/material';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {

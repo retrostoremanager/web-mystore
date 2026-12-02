@@ -42,7 +42,7 @@ import { getCompanyProfile } from '../services/profileApi';
 
 const AddInventoryItem = () => {
   const navigate = useNavigate();
-  const [createInventoryItem, { isLoading: isCreating }] = useCreateInventoryItemMutation();
+  const [createInventoryItem] = useCreateInventoryItemMutation();
   const { getAuthHeaders } = useAuth();
   const { formatYear } = useFormatting();
   const [locationId, setLocationId] = useState(null);

@@ -207,6 +207,7 @@ export default function CompanyProfilePage() {
         .then((res) => setTrialStatus(res.data || null))
         .catch(() => setTrialStatus(null));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load functions are recreated every render; listing them would refetch on every render
   }, [isAuthenticated, getAuthHeaders]);
 
   const TIER_LOCATION_LIMITS = { Basic: 1, Trial: 1, Premium: 3, Enterprise: null };
@@ -298,6 +299,7 @@ export default function CompanyProfilePage() {
     setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
     if (file) handleFileSelected(file);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- handleFileSelected is recreated every render; the drop handler only needs the latest file at call time
   }, []);
 
   const handleLogoSave = async () => {

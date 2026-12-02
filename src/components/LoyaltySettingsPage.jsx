@@ -69,6 +69,7 @@ export default function LoyaltySettingsPage() {
     if (isAuthenticated && getAuthHeaders().Authorization) {
       loadSettings();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadSettings is recreated every render; listing it would refetch on every render
   }, [isAuthenticated, getAuthHeaders]);
 
   const validateField = (field, value) => {
