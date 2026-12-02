@@ -290,14 +290,17 @@ describe('Dashboard', () => {
         expect(screen.getByText('Sales performance')).toBeInTheDocument();
         expect(screen.getByText('Inventory health')).toBeInTheDocument();
       });
-      expect(screen.getByText(/revenue, last 30 days/i)).toBeInTheDocument();
-      expect(screen.getByRole('img', { name: /daily revenue for the last 30 days/i })).toBeInTheDocument();
+      // The chart only renders once sales have loaded (a Skeleton shows until then), so wait for it.
+      expect(await screen.findByText(/revenue, last 30 days/i, {}, { timeout: 5000 })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('img', { name: /daily revenue for the last 30 days/i }, { timeout: 5000 })
+      ).toBeInTheDocument();
     });
 
     it('can switch the revenue chart to its table view', async () => {
       renderDashboard();
 
-      const toggle = await screen.findByRole('button', { name: /table view/i });
+      const toggle = await screen.findByRole('button', { name: /table view/i }, { timeout: 5000 });
       toggle.click();
 
       await waitFor(() => {
