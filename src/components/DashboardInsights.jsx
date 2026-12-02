@@ -84,10 +84,12 @@ function relativeTime(at, now, locale, timeZone) {
 // Small building blocks
 // ---------------------------------------------------------------------------------------------
 
-function Panel({ title, subtitle, action, children, sx }) {
+// `fill` makes the body stretch to the card's height (used by the chart, which then fills any
+// extra height instead of leaving blank space when a neighbouring card is taller).
+function Panel({ title, subtitle, action, children, sx, fill }) {
   return (
     <Card elevation={2} sx={{ height: '100%', ...sx }}>
-      <CardContent>
+      <CardContent sx={fill ? { height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' } : undefined}>
         <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.5 }}>
           <Box>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
@@ -198,13 +200,37 @@ function BarList({ rows, color, emptyText }) {
 // Revenue chart: 30 daily bars, hover tooltip, and a table view for the same numbers
 // ---------------------------------------------------------------------------------------------
 
-function RevenueChart({ daily, color, fmtMoney, locale, timeZone }) {
+// Size of an element, kept current with a ResizeObserver. The chart draws in real pixels at this
+// size (instead of scaling a fixed 720px drawing), so axis text stays 11px on a phone and the
+// chart fills its card. The fallback is used until the element is measured, and in jsdom,
+// which has no layout.
+function useElementSize(fallbackWidth) {
+  const [el, setEl] = useState(null);
+  const [size, setSize] = useState({ width: fallbackWidth, height: 0 });
+  useEffect(() => {
+    if (!el) return undefined;
+    const update = () => {
+      if (el.clientWidth > 0) setSize({ width: el.clientWidth, height: el.clientHeight });
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return [setEl, size];
+}
+
+function RevenueChart({ daily, color, fmtMoney, locale }) {
   const [view, setView] = useState('chart');
   const [hover, setHover] = useState(null);
+  const [boxRef, size] = useElementSize(720);
 
-  const W = 720;
-  const H = 240;
-  const m = { l: 46, r: 8, t: 12, b: 28 };
+  const W = Math.max(260, Math.round(size.width));
+  const narrow = W < 480;
+  const minH = narrow ? 210 : 300;
+  const H = Math.max(minH, Math.round(size.height));
+  const m = { l: narrow ? 40 : 46, r: 8, t: 12, b: 28 };
   const plotW = W - m.l - m.r;
   const plotH = H - m.t - m.b;
   const n = daily.length;
@@ -219,13 +245,15 @@ function RevenueChart({ daily, color, fmtMoney, locale, timeZone }) {
     return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...opts }).format(new Date(Date.UTC(yy, mm - 1, dd)));
   };
   const total = daily.reduce((a, d) => a + d.revenue, 0);
-  const labelIdx = [0, 7, 14, 21, n - 1];
+  const labelIdx = narrow ? [0, Math.floor(n / 2), n - 1] : [0, 7, 14, 21, n - 1];
+  const yTicks = narrow ? [0, 1, 2] : [0, 1, 2, 3, 4];
   const hovered = hover != null ? daily[hover] : null;
   const hoverX = hover != null ? m.l + step * hover + step / 2 : 0;
 
   return (
     <Panel
       title="Revenue, last 30 days"
+      fill
       subtitle={`${fmtMoney(total)} across ${daily.reduce((a, d) => a + d.count, 0)} sales`}
       action={
         <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)} aria-label="Revenue view">
@@ -260,16 +288,19 @@ function RevenueChart({ daily, color, fmtMoney, locale, timeZone }) {
           </Table>
         </TableContainer>
       ) : (
-        <Box sx={{ position: 'relative' }} onMouseLeave={() => setHover(null)}>
+        <Box ref={boxRef} sx={{ position: 'relative', flex: 1, minHeight: minH }} onMouseLeave={() => setHover(null)}>
+          {/* Absolutely positioned so the drawing never props its own container open: the box
+              takes the card's spare height, and the chart is sized to the box. */}
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            width="100%"
+            width={W}
+            height={H}
             role="img"
             aria-label={`Daily revenue for the last 30 days, ${fmtMoney(total)} in total. Use the table view for exact values.`}
-            style={{ display: 'block' }}
+            style={{ display: 'block', position: 'absolute', top: 0, left: 0 }}
           >
-            {[0, 1, 2, 3, 4].map((i) => {
-              const v = (yMax / 4) * i;
+            {yTicks.map((i) => {
+              const v = (yMax / (yTicks.length - 1)) * i;
               return (
                 <g key={i}>
                   <line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity={i === 0 ? 0.35 : 0.12} />
@@ -462,7 +493,7 @@ export default function DashboardInsights({
 
   const stockIssues = inventoryMetrics.outOfStock.length + inventoryMetrics.lowStock.length;
   const pct = (v) => `${(v * 100).toFixed(0)}%`;
-  const { today, yesterday, sameDayLastWeek } = salesMetrics;
+  const { today, sameDayLastWeek } = salesMetrics;
 
   return (
     <Box data-testid="dashboard-insights">
@@ -552,13 +583,12 @@ export default function DashboardInsights({
                       color={colors[0]}
                       fmtMoney={fmtMoney}
                       locale={locale}
-                      timeZone={timezone}
                     />
                   )}
                 </Grid>
                 <Grid item xs={12} md={4}>
                   <Stack spacing={3} sx={{ height: '100%' }}>
-                    <Panel title="How customers pay" subtitle="Share of 30-day revenue">
+                    <Panel title="How customers pay" subtitle="Share of 30-day revenue" sx={{ height: 'auto', flexShrink: 0 }}>
                       {salesLoading ? (
                         <Skeleton variant="rectangular" height={90} sx={{ borderRadius: 1 }} />
                       ) : salesMetrics.paymentMix.length === 0 ? (
