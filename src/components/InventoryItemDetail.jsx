@@ -37,7 +37,6 @@ import {
   useUpdateInventoryItemMutation,
 } from '../store/inventoryApi';
 import { useFormatting } from '../contexts/FormattingContext';
-import { CircularProgress } from '@mui/material';
 import { LocationOn } from '@mui/icons-material';
 
 const defaultCompleteness = () => ({
@@ -66,13 +65,13 @@ const releaseDateToInputValue = (val) => {
 const InventoryItemDetail = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { data: item, isLoading, isError, error } = useGetInventoryItemQuery(Number(id), {
+  const { data: item, isLoading, isError } = useGetInventoryItemQuery(Number(id), {
     skip: !id || isNaN(Number(id)),
   });
   const { data: itemLocations = [] } = useGetInventoryItemLocationsQuery(Number(id), {
     skip: !id || isNaN(Number(id)) || !item,
   });
-  const [updateInventoryItem, { isLoading: isUpdating }] = useUpdateInventoryItemMutation();
+  const [updateInventoryItem] = useUpdateInventoryItemMutation();
   const { formatDate } = useFormatting();
   const [isEditMode, setIsEditMode] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -80,6 +79,25 @@ const InventoryItemDetail = () => {
   const [formData, setFormData] = useState(null);
 
   const conditionOptions = ['New', 'Like New', 'Very Good', 'Good', 'Fair', 'Poor'];
+
+  // This must run before the early returns below. The loading screen waits for
+  // formData, so an effect declared after it never ran and the page stayed on
+  // "Loading item details..." forever.
+  useEffect(() => {
+    if (item && !isEditMode) {
+      setFormData({
+        name: item.name || '',
+        category: item.category || '',
+        condition: item.condition || 'New',
+        quantity: item.quantity || 1,
+        buyPrice: item.buyPrice ?? '',
+        sellPrice: item.sellPrice != null ? String(item.sellPrice) : '0',
+        notes: item.notes || '',
+        completeness: item.completeness || defaultCompleteness(),
+        game: item.game ? { ...item.game } : null,
+      });
+    }
+  }, [item, isEditMode]);
 
   if (isLoading || (item && !formData)) {
     return (
@@ -154,22 +172,6 @@ const InventoryItemDetail = () => {
     { key: 'inserts', label: 'Inserts' },
     { key: 'other', label: 'Other' },
   ];
-
-  useEffect(() => {
-    if (item && !isEditMode) {
-      setFormData({
-        name: item.name || '',
-        category: item.category || '',
-        condition: item.condition || 'New',
-        quantity: item.quantity || 1,
-        buyPrice: item.buyPrice ?? '',
-        sellPrice: item.sellPrice != null ? String(item.sellPrice) : '0',
-        notes: item.notes || '',
-        completeness: item.completeness || defaultCompleteness(),
-        game: item.game ? { ...item.game } : null,
-      });
-    }
-  }, [item, isEditMode]);
 
   const handleInputChange = (field) => (event) => {
     const value = event.target.value;
