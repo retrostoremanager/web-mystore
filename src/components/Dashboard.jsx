@@ -13,13 +13,6 @@ import {
   Alert,
   Chip,
   Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
   Drawer,
   List,
   ListItem,
@@ -61,6 +54,10 @@ import config from '../config';
 import { getUsers } from '../services/usersApi';
 import { getCustomers } from '../services/customersApi';
 import { getSalesByDateRange } from '../services/salesApi';
+import DashboardInsights from './DashboardInsights';
+
+// Enough history for the 30-day charts plus the previous 30 days to compare against.
+const SALES_HISTORY_DAYS = 60;
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -75,9 +72,10 @@ const Dashboard = () => {
   const [userCount, setUserCount] = useState(null);
   const [customerCount, setCustomerCount] = useState(null);
   const [customerLoading, setCustomerLoading] = useState(false);
+  const [customers, setCustomers] = useState([]);
   const [companyName, setCompanyName] = useState('');
   const [todaySalesTotal, setTodaySalesTotal] = useState(null);
-  const [recentSales, setRecentSales] = useState([]);
+  const [sales, setSales] = useState([]);
   const [salesLoading, setSalesLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -130,9 +128,12 @@ const Dashboard = () => {
       setCustomerLoading(true);
       try {
         const result = await getCustomers(getAuthHeaders());
-        setCustomerCount((result.data || []).length);
+        const list = result.data || [];
+        setCustomers(list);
+        setCustomerCount(list.length);
         setErrors((prev) => ({ ...prev, customers: null }));
       } catch (err) {
+        setCustomers([]);
         setCustomerCount(null);
         setErrors((prev) => ({ ...prev, customers: err.message || 'Failed to load customers' }));
       } finally {
@@ -152,7 +153,7 @@ const Dashboard = () => {
       try {
         const headers = getAuthHeaders();
         const now = new Date();
-        const rangeStart = new Date(now.getTime() - 72 * 60 * 60 * 1000);
+        const rangeStart = new Date(now.getTime() - SALES_HISTORY_DAYS * 24 * 60 * 60 * 1000);
         const rangeEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
         const result = await getSalesByDateRange(
           rangeStart.toISOString(),
@@ -181,12 +182,11 @@ const Dashboard = () => {
         });
         const total = todays.reduce((sum, s) => sum + Number(s.total ?? 0), 0);
         setTodaySalesTotal(total);
-        const sorted = [...list].sort((a, b) => new Date(b.saleDate) - new Date(a.saleDate));
-        setRecentSales(sorted.slice(0, 5));
+        setSales(list);
         setErrors((prev) => ({ ...prev, sales: null }));
       } catch (err) {
         setTodaySalesTotal(null);
-        setRecentSales([]);
+        setSales([]);
         setErrors((prev) => ({ ...prev, sales: err.message || 'Failed to load sales' }));
       } finally {
         setSalesLoading(false);
@@ -423,80 +423,14 @@ const Dashboard = () => {
           ))}
         </Grid>
 
-        {(!permissionsLoading && hasPermission('sales.view')) && (
-          <Box sx={{ mb: 4 }}>
-            <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
-              Recent Sales
-            </Typography>
-            {errors.sales ? (
-              <Alert severity="error">{errors.sales}</Alert>
-            ) : (
-              <TableContainer component={Paper} elevation={2} sx={{ overflowX: 'auto' }}>
-                <Table size="small" sx={{ minWidth: 400 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Date</TableCell>
-                      <TableCell>Customer</TableCell>
-                      <TableCell align="right">Total</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {salesLoading ? (
-                      Array.from({ length: 5 }).map((_, i) => (
-                        <TableRow key={i}>
-                          <TableCell><Skeleton variant="text" /></TableCell>
-                          <TableCell><Skeleton variant="text" /></TableCell>
-                          <TableCell><Skeleton variant="text" /></TableCell>
-                        </TableRow>
-                      ))
-                    ) : recentSales.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={3} align="center">
-                          <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
-                            No recent sales found
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      recentSales.map((sale) => (
-                        <TableRow
-                          key={sale.id ?? sale.saleId}
-                          hover
-                          onClick={() => navigate('/dashboard/sales-history')}
-                          sx={{ cursor: 'pointer' }}
-                        >
-                          <TableCell>
-                            {sale.saleDate
-                              ? new Intl.DateTimeFormat(locale, {
-                                  timeZone: timezone,
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric',
-                                }).format(new Date(sale.saleDate))
-                              : '—'}
-                          </TableCell>
-                          <TableCell>
-                            {sale.customerName ||
-                              (sale.customer
-                                ? `${sale.customer.firstName || ''} ${sale.customer.lastName || ''}`.trim()
-                                : sale.customerId
-                                  ? `Customer #${sale.customerId}`
-                                  : 'Walk-in')}
-                          </TableCell>
-                          <TableCell align="right">
-                            {sale.total != null
-                              ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(Number(sale.total))
-                              : '—'}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </Box>
-        )}
+        <DashboardInsights
+          sales={sales}
+          salesLoading={salesLoading}
+          salesError={errors.sales || null}
+          inventory={inventory}
+          inventoryLoading={inventoryLoading}
+          customers={customers}
+        />
       </Container>
     </Box>
   );

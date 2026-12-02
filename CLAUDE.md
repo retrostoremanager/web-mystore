@@ -126,8 +126,8 @@ npm run lint        # ESLint
 
 ## When Opening PRs
 
-Target the `development` branch. PR body must reference the orchestrator issue: `Closes retrostoremanager/orchestrator-mystore#N`
+**NEVER push directly to the `development` branch.** Always follow these steps:
 
-## Code Review Mode
-
-When your session starts with "Code review mode. Review PR #N", follow the same steps as fn-mystore: check diff, classify issues (MAJOR/MODERATE/MINOR), then run the approve or request-changes commands.
+1. Create a feature branch off `development`
+2. Make all commits on that branch
+3. Open a pull request targeting `development` with a brief summary of what changed and why
